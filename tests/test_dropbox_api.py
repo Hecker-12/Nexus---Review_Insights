@@ -9,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.api.main import app
+from src.dropbox.pipeline import sanitize_formula
 
 client = TestClient(app)
 
@@ -263,3 +264,16 @@ def test_dropbox_no_repo_files_written():
         assert not item.strip().endswith(".tmp")
         assert not item.strip().endswith(".parquet")
         assert not item.strip().endswith(".npy")
+
+
+@pytest.mark.parametrize("payload", [
+    "=cmd|' /C calc'!A0", "  =1+1", "\t=1+1", "\r+SUM(A1)", " @SUM(A1)", " -2+3",
+])
+def test_sanitize_formula_blocks_payloads(payload):
+    assert sanitize_formula(payload).startswith("'")
+
+
+def test_sanitize_formula_leaves_normal_text():
+    assert sanitize_formula("Great product, works well") == "Great product, works well"
+    assert sanitize_formula("") == ""
+

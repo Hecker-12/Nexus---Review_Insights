@@ -19,8 +19,10 @@ WARNING_MESSAGES = [
 
 def sanitize_formula(val: str) -> str:
     """Guard against CSV / spreadsheet formula injection."""
-    if val and isinstance(val, str) and val[0] in ("=", "+", "-", "@", "\t"):
-        return "'" + val
+    if val and isinstance(val, str):
+        stripped = val.lstrip()
+        if val[0] in "\t\r" or (stripped and stripped[0] in "=+-@"):
+            return "'" + val
     return val
 
 

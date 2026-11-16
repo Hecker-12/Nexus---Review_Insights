@@ -127,3 +127,9 @@ def build_insights_database(
     conn.commit()
     print("Database build complete.")
     return conn
+
+
+if __name__ == "__main__":
+    conn = build_insights_database()
+    conn.close()
+
