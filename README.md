@@ -67,6 +67,10 @@ All metrics below are drawn directly from `results/sentiment_comparison.csv`, `r
 
 > **Note**: *"DistilBERT zero-shot" refers to an off-the-shelf SST-2 sentiment model, not trained on Amazon data.*
 
+> **Note on the fine-tuned DistilBERT model.** The fine-tuned DistilBERT predictions (94.68% accuracy) were produced in a separate training environment, and the training code is not included in this repository. `ft_preds.parquet` contains the precomputed predictions, which the comparison notebook and `src/db.py` load. Fine-tuning setup (run in Google Colab on a T4 GPU; the training code is not included in this repository): base model distilbert-base-uncased, Hugging Face Trainer, trained on the 40,000-review train split for 2 epochs, learning rate 2e-5, batch size 32 (evaluation 64), weight decay 0.01, maximum length 256 tokens, fp16, seed left at the Trainer default (42), training time about 7.8 minutes (467.5 s). Accuracy was logged on the held-out test set after each epoch (0.9385, then 0.9468) for reporting only; no checkpoint was saved or selected from those values, and the number of epochs was fixed in advance. The repository's notebooks reproduce the zero-shot, VADER and TF-IDF baselines and all evaluation statistics from these predictions, but they do not retrain the fine-tuned model.
+
+> **Limitation: VADER threshold selection.** The tuned VADER threshold (0.7) was chosen by maximizing accuracy on the 40,000-review training split over -0.50 to 0.90 in steps of 0.05 (`np.arange(-0.5, 0.91, 0.05)`). A threshold-versus-accuracy table was also computed on the test set for exploration beforehand, so the VADER test result is not strictly untouched; the chosen threshold was not the test-table peak. This does not affect the other models.
+
 ### (b) Topic Modeling & NPMI Coherence
 
 | Method | Topics | Outliers | NPMI |
@@ -109,6 +113,9 @@ Calibration against binary correctness was evaluated using 10 equal-width bins o
 #### 3. Slice Analysis
 - **Length quartiles**: TF-IDF 0.9180, 0.8995, 0.9053, 0.8838; fine-tuned 0.9471, 0.9446, 0.9472, 0.9483. Descriptive only (about 2,500 rows each).
 - **Theme slices**: Theme slices have 107 to 4,557 rows; five are marked small n; do not rank themes.
+
+> **Note:** Topic assignments come from transductive clustering (BERTopic and sentence embeddings) fitted on all 50,000 reviews, including the test reviews. Theme-slice metrics are therefore descriptive, not a clean held-out evaluation of topic assignment.
+
 - *Methodological bounds*: Intervals reflect test sampling only; models were trained once; one test set; the ensemble weights were not tuned.
 
 ---
@@ -243,7 +250,7 @@ Every analysis response and the user interface display two warnings:
 ### (c) Privacy & Data Security
 - **In-Memory Processing**: Uploaded reviews are processed entirely in memory in worker threadpools. Uploaded text is never logged, never stored in any database, and never persisted to disk.
 - **No LLM Used**: Scoring and matching rely entirely on saved local scikit-learn and sentence-transformer models. No external LLM or cloud API is invoked.
-- **Formula Injection Guard**: Any cell beginning with `=`, `+`, `-`, `@`, or tab (`\t`) is escaped with a leading single quote prefix (`'`).
+- **Formula Injection Guard**: Text beginning with =, +, - or @ (after whitespace) is shown with a leading apostrophe in previews and exports to prevent spreadsheet formulas.
 - **PII Placeholders**: All incoming review texts pass through regex masking before scoring and output generation. Raw emails are replaced with `<EMAIL>`, phone numbers with `<PHONE>`, and web links with `<URL>`.
 - **Search Command Note**: The file `results/verification_report.md` contains the text of a search command with the string "AIza" and no credential.
 
@@ -343,12 +350,12 @@ review-insights/
 │   ├── sentiment.py                  # Sentiment metrics computation
 │   ├── summaries.py                  # Grounded summary generation & checks
 │   └── topics.py                     # Topic modeling and coherence utilities
-└── tests/                            # Pytest test suite (44 tests)
+└── tests/                            # Pytest test suite (51 tests)
     ├── conftest.py                   # Test configuration
     ├── test_api.py                   # Tests for core API endpoints (7 tests)
     ├── test_dashboard.py             # Streamlit AppTest suite (2 tests)
     ├── test_dashboard_v12.py         # Streamlit AppTest for v1.2 components (1 test)
-    ├── test_dropbox_api.py           # Integration tests for /dropbox endpoints (15 tests)
+    ├── test_dropbox_api.py           # Integration tests for /dropbox endpoints (22 tests: 15 base + 7 formula injection)
     ├── test_explore_api.py           # Integration tests for explore endpoints (7 tests)
     └── dropbox/
         └── test_dropbox.py           # Unit tests for dropbox package (12 tests)
@@ -376,14 +383,17 @@ pip install -r requirements.txt
 
 ### (c) Data Regeneration Order
 
-Note: `data/` and `models/` are excluded from version control. To regenerate all processed artifacts:
-1. `notebooks/01_cleaning.ipynb` — Clean and tokenize raw reviews to `data/processed/reviews_clean.parquet`.
-2. `notebooks/02_sentiment.ipynb` & `03_distilbert_ft.ipynb` — Evaluate baselines and fine-tune DistilBERT, outputting `data/processed/test_preds.parquet`.
-3. `notebooks/04_embeddings.ipynb` — Generate 384-dim unit-normalized `all-MiniLM-L6-v2` embeddings (`data/processed/embeddings.npy`).
-4. `notebooks/05_lda.ipynb` & `06_bertopic.ipynb` — Train LDA baselines and BERTopic v1/v2 models.
-5. `notebooks/08_bertopic.ipynb` — Execute hierarchical reduction to 29 themes (`data/processed/topics_v1_merged.parquet`).
-6. `src/summaries.py` — Generate grounded summaries via Gemini, enforce automated validation checks, and save `data/processed/theme_summaries.json`.
-7. `src/db.py` — Populate relational tables in `data/processed/insights.db`.
+Note: `data/` and `models/` are excluded from version control (`ft_preds.parquet` and `theme_summaries.json` are not in the repository). To regenerate all processed artifacts:
+1. `notebooks/01_explore.ipynb` (or `python src/cleaning.py`) — Clean and tokenize raw reviews to `data/processed/reviews_clean.parquet`.
+2. `notebooks/02_sentiment_baseline.ipynb`, `03_vader.ipynb`, `04_transformer.ipynb` — Evaluate baseline models (TF-IDF, VADER, DistilBERT zero-shot).
+3. `notebooks/05_compare.ipynb` — Merges precomputed fine-tuned predictions (`ft_preds.parquet`) into `data/processed/test_preds.parquet` and runs the model comparison.
+4. `scripts/evaluation_upgrade.py` — Computes 95% bootstrap confidence intervals, McNemar exact tests, calibration curves (ECE), and slice analysis tables.
+5. `notebooks/06_embeddings.ipynb` — Generate 384-dim unit-normalized `all-MiniLM-L6-v2` embeddings (`data/processed/embeddings.npy`).
+6. `notebooks/07_lda.ipynb` and `08_bertopic.ipynb` — Train LDA baselines and BERTopic v1/v2 models.
+7. `notebooks/08_bertopic.ipynb` — Execute hierarchical reduction to 29 themes (`data/processed/topics_v1_merged.parquet`).
+8. `notebooks/09_complaints.ipynb` & `10_complaint_types.ipynb` (exploratory) — Fit BERTopic on negative reviews and run prototype-based complaint taxonomy matching.
+9. Grounded Summaries: `src/summaries.py` is a library without a command-line entry point; the summaries were generated by code run outside this repository, require `GEMINI_API_KEY` and `LLM_MODEL`, and will vary between runs.
+10. `src/db.py` — Populate relational tables in `data/processed/insights.db` (`python src/db.py`).
 
 > **Environment Variables**: Set `${GEMINI_API_KEY}` and optionally `LLM_MODEL=gemini-1.5-flash` in `.env` before running LLM generation scripts.
 
