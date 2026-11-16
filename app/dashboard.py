@@ -867,7 +867,7 @@ with tab_methodology:
 
     # 6. Methodological Limits (Verbatim from results/evaluation_upgrade.md)
     st.markdown("### ⚠️ Methodological Limits")
-    st.caption("*(Embedded verbatim from `results/evaluation_upgrade.md` Section 5)*")
+    st.caption("Summary of limits; the full list is in results/evaluation_upgrade.md")
     st.markdown(
         "- **Sampling variability**: Confidence intervals reflect test set sampling variability only and do not account for data collection bias or annotation shifts.\n"
         "- **Training randomness**: each model was trained once, so the intervals do not include variation from retraining.\n"

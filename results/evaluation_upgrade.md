@@ -22,6 +22,8 @@ This document records the empirical results of the Phase 1 evaluation upgrade on
 | Zero-shot minus TF-IDF | accuracy_diff | -0.0037 | -0.0102 | 0.0028 |
 | Fine-tuned minus Zero-shot | accuracy_diff | 0.0488 | 0.0433 | 0.0541 |
 
+> **Note on the fine-tuned DistilBERT model.** The fine-tuned DistilBERT predictions (94.68% accuracy) were produced in a separate training environment, and the training code is not included in this repository. `ft_preds.parquet` contains the precomputed predictions, which the comparison notebook and `src/db.py` load. Fine-tuning setup (run in Google Colab on a T4 GPU; the training code is not included in this repository): base model distilbert-base-uncased, Hugging Face Trainer, trained on the 40,000-review train split for 2 epochs, learning rate 2e-5, batch size 32 (evaluation 64), weight decay 0.01, maximum length 256 tokens, fp16, seed left at the Trainer default (42), training time about 7.8 minutes (467.5 s). Accuracy was logged on the held-out test set after each epoch (0.9385, then 0.9468) for reporting only; no checkpoint was saved or selected from those values, and the number of epochs was fixed in advance. The repository's notebooks reproduce the zero-shot, VADER and TF-IDF baselines and all evaluation statistics from these predictions, but they do not retrain the fine-tuned model.
+
 ## 2. McNemar Exact Discordant Tests
 
 Exact two-sided binomial test on discordant pairs ($p=0.5$):
@@ -98,6 +100,8 @@ ece_running_total is the cumulative sum of bin contributions; its last row per m
 | Product Themes (>= 100 test reviews) | Batteries and chargers (Topic 7) | 147 | Yes | 0.8980 | 0.8639 | 0.9456 |
 | Product Themes (>= 100 test reviews) | Headphones and phones (Topic 8) | 107 | Yes | 0.9626 | 0.9533 | 0.9813 |
 
+> **Note:** Topic assignments come from transductive clustering (BERTopic and sentence embeddings) fitted on all 50,000 reviews, including the test reviews. Theme-slice metrics are therefore descriptive, not a clean held-out evaluation of topic assignment.
+
 ### Fine-Tuned Accuracy by Confidence Band
 
 | Confidence Band | Review Count (n) | Fine-Tuned Accuracy |
@@ -111,6 +115,7 @@ Excluding the 639 reviews with fine-tuned confidence below 0.90, accuracy on the
 
 ## 5. Methodological Limits
 
+- **Limitation: VADER threshold selection**: The tuned VADER threshold (0.7) was chosen by maximizing accuracy on the 40,000-review training split over -0.50 to 0.90 in steps of 0.05 (np.arange(-0.5, 0.91, 0.05)). A threshold-versus-accuracy table was also computed on the test set for exploration beforehand, so the VADER test result is not strictly untouched; the chosen threshold was not the test-table peak. This does not affect the other models.
 - **Sampling variability**: Confidence intervals reflect test set sampling variability only and do not account for data collection bias or annotation shifts.
 - **Training randomness**: each model was trained once, so the intervals do not include variation from retraining.
 - **Confidence calibration**: Calibration is evaluated against binary correctness using the maximum predicted class probability.
