@@ -350,11 +350,11 @@ review-insights/
 │   ├── sentiment.py                  # Sentiment metrics computation
 │   ├── summaries.py                  # Grounded summary generation & checks
 │   └── topics.py                     # Topic modeling and coherence utilities
-└── tests/                            # Pytest test suite (51 tests)
+└── tests/                            # Pytest test suite (52 tests)
     ├── conftest.py                   # Test configuration
     ├── test_api.py                   # Tests for core API endpoints (7 tests)
     ├── test_dashboard.py             # Streamlit AppTest suite (2 tests)
-    ├── test_dashboard_v12.py         # Streamlit AppTest for v1.2 components (1 test)
+    ├── test_dashboard_v12.py         # Streamlit AppTest for v1.2 components (2 tests)
     ├── test_dropbox_api.py           # Integration tests for /dropbox endpoints (22 tests: 15 base + 7 formula injection)
     ├── test_explore_api.py           # Integration tests for explore endpoints (7 tests)
     └── dropbox/

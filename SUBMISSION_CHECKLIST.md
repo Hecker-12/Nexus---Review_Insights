@@ -24,11 +24,11 @@ The repository and submission archive contain the following core components:
   - `app/dashboard.py`: Interactive Streamlit dashboard with 6 tabs: Overview, Theme Explorer, Search, Drop your data, Methodology, and Complaints (exploratory).
 - **`.streamlit/`**:
   - `.streamlit/config.toml`: Light and dark theme configurations.
-- **`tests/`**: Pytest test suite (51 passing tests):
+- **`tests/`**: Pytest test suite (52 passing tests):
   - `tests/test_api.py`: 7 integration tests for core REST endpoints.
   - `tests/test_explore_api.py`: 7 integration tests for explore REST endpoints.
   - `tests/test_dashboard.py`: 2 Streamlit `AppTest` test cases.
-  - `tests/test_dashboard_v12.py`: 1 Streamlit `AppTest` test case for v1.2 tabs and components.
+  - `tests/test_dashboard_v12.py`: 2 Streamlit `AppTest` test cases for v1.2 tabs and components.
   - `tests/test_dropbox_api.py`: 22 integration tests (15 base + 7 formula injection) for `/dropbox` endpoints.
   - `tests/dropbox/test_dropbox.py`: 12 unit tests for the dropbox package.
 - **`scripts/`**:
@@ -94,7 +94,7 @@ streamlit run app/dashboard.py
 ### (c) Running Tests
 
 ```bash
-# Run the full 51-test suite
+# Run the full 52-test suite
 pytest tests/ -v
 
 # Run the automated acceptance test script
@@ -142,4 +142,4 @@ To regenerate all processed data and model artifacts from scratch:
 | **Complaint Taxonomy** | Cosine similarity ($\ge 0.30$) and margin ($\ge 0.03$) threshold enforcement | Inspection of ~10 sample reviews per complaint type | Not done |
 | **Core & Explore API Endpoints** | 14 automated tests in `tests/test_api.py` and `tests/test_explore_api.py` | None | Not done |
 | **Drop-Your-Data Feature** | 34 passing tests (`tests/dropbox/` + `tests/test_dropbox_api.py`) + `scripts/acceptance_dropbox.py` (held-out accuracy: 89.00% on 300 rows, 88.70% on 1,000 rows) | None | Not done |
-| **Dashboard UI** | 3 passing AppTest tests (`tests/test_dashboard.py`, `tests/test_dashboard_v12.py`) | None | Not done |
+| **Dashboard UI** | 4 passing AppTest tests (`tests/test_dashboard.py`, `tests/test_dashboard_v12.py`) | None | Not done |
