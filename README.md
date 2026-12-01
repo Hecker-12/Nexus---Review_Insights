@@ -8,34 +8,34 @@ At scale, thousands of customer reviews go unread, leaving critical product flaw
 
 ```mermaid
 flowchart TD
-    subgraph Ingestion & Preprocessing
-        RAW[50,000 Amazon Reviews] --> CLEAN[Text Cleaning & Normalization]
+    subgraph SG1["Ingestion & Preprocessing"]
+        RAW["50,000 Amazon Reviews"] --> CLEAN["Text Cleaning & Normalization"]
         CLEAN --> EMB[all-MiniLM-L6-v2 Embeddings]
     end
 
-    subgraph Sentiment Classification
+    subgraph SG2["Sentiment Classification"]
         CLEAN --> VADER[VADER Rule Baseline]
         CLEAN --> TFIDF[TF-IDF + Logistic Regression]
         CLEAN --> BERT_ZS[DistilBERT Off-the-Shelf SST-2]
         CLEAN --> BERT_FT[DistilBERT Fine-Tuned]
     end
 
-    subgraph Topic Discovery
-        EMB --> LDA[LDA Baseline k=10, 15]
-        EMB --> BERTopic_v1[BERTopic v1: 109 Topics + Outliers]
-        BERTopic_v1 --> MERGED[Hierarchical Merge: 29 Themes + Unclustered]
+    subgraph SG3["Topic Discovery"]
+        EMB --> LDA["LDA Baseline k=10, 15"]
+        EMB --> BERTopic_v1["BERTopic v1: 109 Topics + Outliers"]
+        BERTopic_v1 --> MERGED["Hierarchical Merge: 29 Themes + Unclustered"]
     end
 
-    subgraph LLM Intelligence
+    subgraph SG4["LLM Intelligence"]
         MERGED --> LLM_LABEL[LLM Noun-Phrase Theme Labeling]
-        MERGED --> LLM_SUM[Grounded Theme Summaries: Praises & Complaints]
-        LLM_SUM --> AUTO_CHECK[Automated Checks: Citations & Content Overlap]
+        MERGED --> LLM_SUM["Grounded Theme Summaries: Praises & Complaints"]
+        LLM_SUM --> AUTO_CHECK["Automated Checks: Citations & Content Overlap"]
     end
 
-    subgraph Storage & Serving
-        MERGED & BERT_FT & LLM_SUM --> SQLITE[(insights.db SQLite)]
-        EMB & SQLITE --> FASTAPI[FastAPI REST API: /sentiment, /themes, /summary, /search, /dropbox, /review, /similar, /methodology]
-        FASTAPI --> STREAMLIT[Streamlit Dashboard: 6 Tabs (Overview, Themes, Search, Drop data, Methodology, Complaints)]
+    subgraph SG5["Storage & Serving"]
+        MERGED & BERT_FT & LLM_SUM --> SQLITE[("insights.db SQLite")]
+        EMB & SQLITE --> FASTAPI["FastAPI REST API: /sentiment, /themes, /summary, /search, /dropbox, /review, /similar, /methodology"]
+        FASTAPI --> STREAMLIT["Streamlit Dashboard: 6 Tabs (Overview, Themes, Search, Drop data, Methodology, Complaints)"]
     end
 ```
 
