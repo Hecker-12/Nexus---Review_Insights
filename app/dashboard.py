@@ -180,23 +180,69 @@ with tab_overview:
                 f"  3. **{top3_neg[2]['label']}**: {top3_neg[2]['pct_negative']}% negative ({top3_neg[2]['count']:,} reviews)"
             )
         with ki_col2:
+            total_reviews = overall["total_reviews"]
+            pos_count = overall["positive_count"]
+            neg_count = overall["negative_count"]
+            pos_share = round((pos_count / total_reviews) * 100.0, 1) if total_reviews > 0 else 0.0
+            neg_share = round((neg_count / total_reviews) * 100.0, 1) if total_reviews > 0 else 0.0
+            pos_legend = f"Positive: {pos_count:,} ({pos_share:.1f}%)"
+            neg_legend = f"Negative: {neg_count:,} ({neg_share:.1f}%)"
             donut_df = pd.DataFrame({
-                "Sentiment": ["Positive", "Negative"],
-                "Count": [overall["positive_count"], overall["negative_count"]],
+                "sentiment": ["Positive", "Negative"],
+                "count": [pos_count, neg_count],
+                "share": [pos_share, neg_share],
+                "legend_label": [pos_legend, neg_legend],
             })
-            donut_chart = (
+            donut_arc = (
                 alt.Chart(donut_df)
-                .mark_arc(innerRadius=45, outerRadius=80)
+                .mark_arc(innerRadius=70, outerRadius=110)
                 .encode(
-                    theta=alt.Theta("Count:Q"),
+                    theta=alt.Theta("count:Q"),
                     color=alt.Color(
-                        "Sentiment:N",
+                        "sentiment:N",
                         scale=alt.Scale(domain=["Positive", "Negative"], range=["#22c55e", "#ef4444"]),
-                        legend=alt.Legend(title="Sentiment", orient="right"),
+                        legend=alt.Legend(
+                            title=None,
+                            orient="bottom",
+                            columns=2,
+                            columnPadding=12,
+                            labelLimit=0,
+                            labelFontSize=11,
+                            labelExpr=f"datum.value === 'Positive' ? '{pos_legend}' : '{neg_legend}'",
+                        ),
                     ),
-                    tooltip=[alt.Tooltip("Sentiment:N"), alt.Tooltip("Count:Q", format=",d")],
+                    tooltip=[
+                        alt.Tooltip("sentiment:N", title="Sentiment"),
+                        alt.Tooltip("count:Q", title="Reviews", format=",d"),
+                        alt.Tooltip("share:Q", title="Share (%)", format=".1f"),
+                    ],
                 )
-                .properties(width=190, height=190)
+            )
+            theme_type = getattr(st.context.theme, "type", None)
+            center_text_color = (
+                st.get_option(f"theme.{theme_type}.textColor")
+                if theme_type in ("light", "dark")
+                else st.get_option("theme.textColor")
+            )
+            text_kwargs = {"color": center_text_color} if center_text_color else {}
+            donut_center = (
+                alt.Chart(pd.DataFrame({"label": [f"{neg_share:.1f}%\nnegative"]}))
+                .mark_text(
+                    align="center",
+                    baseline="middle",
+                    fontSize=15,
+                    fontWeight="bold",
+                    lineBreak="\n",
+                    **text_kwargs,
+                )
+                .encode(text="label:N")
+            )
+            donut_chart = (donut_arc + donut_center).properties(
+                title=f"Overall sentiment, {total_reviews:,} reviews",
+                width=260,
+                height=260,
+                padding={"top": 18, "bottom": 18, "left": 20, "right": 20},
+                autosize=alt.AutoSizeParams(type="pad", contains="padding"),
             )
             st.altair_chart(donut_chart, width="content")
 
