@@ -75,3 +75,30 @@ def test_dashboard_v12_all_tabs_and_components():
         assert "Complaint Taxonomy Analysis" in all_subheaders, "Missing Complaints subheader"
         assert "Overall Distribution by Complaint Type" in all_markdown, "Missing Complaint distribution section"
 
+
+def test_overview_donut_chart_spec():
+    """Verify Overview sentiment donut chart spec has 50,000 title and API counts in legend labels."""
+    import json
+
+    dashboard_path = os.path.abspath("app/dashboard.py")
+    with patch("requests.get", side_effect=mock_requests_get), \
+         patch("requests.post", side_effect=mock_requests_post):
+        at = AppTest.from_file(dashboard_path, default_timeout=30)
+        at.run()
+
+        assert len(at.exception) == 0, f"Dashboard threw exceptions: {[e.value for e in at.exception]}"
+
+        charts = at.get("vega_lite_chart")
+        assert len(charts) > 0, "Expected at least one chart on Overview"
+        donut_spec_str = charts[0].spec
+        donut_spec = json.loads(donut_spec_str)
+
+        title = donut_spec.get("title", "")
+        title_text = title.get("text", "") if isinstance(title, dict) else str(title)
+        assert "50,000" in title_text, f"Expected '50,000' in chart title, got {title_text!r}"
+
+        assert "25,331" in donut_spec_str and "24,669" in donut_spec_str, (
+            f"Expected legend labels with counts 25,331 and 24,669 in spec: {donut_spec_str}"
+        )
+
+

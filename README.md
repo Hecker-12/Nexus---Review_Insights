@@ -220,7 +220,7 @@ The interactive dashboard consists of six tabs and contextual safety banners: Ov
 | Overview Tab (Light Mode) | Overview Tab (Dark Mode) |
 |:---:|:---:|
 | ![Overview Light](results/screenshots/07_overview_light.png) | ![Overview Dark](results/screenshots/07_overview_dark.png) |
-| *Top of the tab: Key Insights card and sentiment distribution donut chart in light theme* | *Top of the tab: Key Insights card and sentiment distribution donut chart in dark theme* |
+| *Top of the tab: Key Insights card and sentiment donut with counts and shares in light theme* | *Top of the tab: Key Insights card and sentiment donut with counts and shares in dark theme* |
 
 | Methodology Tab | Complaints Tab (Exploratory) |
 |:---:|:---:|
@@ -408,7 +408,7 @@ streamlit run app/dashboard.py
 ```
 
 Access the dashboard at `http://localhost:8501` and interactive Swagger docs at `http://localhost:8000/docs`. The dashboard includes six tabs:
-1. **Overview**: Overall KPIs, key insights card, sentiment distribution donut chart, % negative bar chart, and full theme table.
+1. **Overview**: Overall KPIs, key insights card, sentiment donut with counts and shares, % negative bar chart, and full theme table.
 2. **Theme Explorer**: Deep dive into individual themes with praises, complaints, cited review IDs, and cited review viewer (`/review/{id}`).
 3. **Search**: Semantic vector search across all 50,000 reviews using cosine similarity, with topical nearest neighbors (`/similar/{id}`).
 4. **Drop your data**: Upload CSV or Excel files for in-memory scoring, theme matching, and CSV export.
